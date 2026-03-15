@@ -10,5 +10,5 @@ public record BudgetPlannerDTO(
         long totalExpectedExpense,
         long totalActualIncome,
         long totalActualExpense,
-        List<CalendarDayDTO> calendarDays// 캘린더를 그릴 일자별 데이터 리스트
+        List<CalendarDayDTO> calendarDays
 ) {}
