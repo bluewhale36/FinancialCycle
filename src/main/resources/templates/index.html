@@ -1,10 +1,148 @@
 <!DOCTYPE html>
-<html lang="en">
+<html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <title>예산 플래너 - 메인 대시보드</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f8f9fa; }
+        .summary-card { border-radius: 12px; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .summary-title { font-size: 0.9rem; color: #6c757d; font-weight: bold; }
+        .summary-amount { font-size: 1.5rem; font-weight: 800; }
+
+        /* 캘린더 그리드 스타일 */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            background-color: #dee2e6;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .calendar-header { background-color: #f8f9fa; text-align: center; font-weight: bold; padding: 10px 0; }
+        .calendar-cell {
+            background-color: white;
+            min-height: 140px;
+            padding: 8px;
+            transition: background-color 0.2s;
+        }
+        .calendar-cell:hover { background-color: #f1f3f5; }
+        .calendar-cell.today { background-color: #fff3cd; } /* 오늘 날짜 하이라이트 */
+        .calendar-cell.empty { background-color: #f8f9fa; } /* 빈 칸 */
+
+        .date-number { font-weight: bold; font-size: 1.1rem; color: #495057; margin-bottom: 5px;}
+
+        /* 항목 라벨 스타일 */
+        .item-label { font-size: 0.75rem; padding: 3px 6px; border-radius: 4px; margin-bottom: 3px; display: flex; justify-content: space-between;}
+        .item-expected { background-color: #e9ecef; color: #6c757d; border: 1px dashed #ced4da; }
+        .item-actual-expense { background-color: #ffe6e6; color: #dc3545; border: 1px solid #ffcccc; }
+        .item-actual-income { background-color: #e6f9ec; color: #198754; border: 1px solid #ccf2d9; }
+        .item-completed { text-decoration: line-through; opacity: 0.5; } /* 확정된 예상 내역 */
+    </style>
 </head>
 <body>
-<h1>Index</h1>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/">Financial Cycle</a>
+        <div class="d-flex align-items-center">
+            <span class="text-light me-3" th:text="${memberName} + '님 환영합니다'">사용자님</span>
+            <a href="/member/settings" class="btn btn-sm btn-outline-light me-2"><i class="bi bi-gear"></i> 설정</a>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-sm btn-outline-danger">로그아웃</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container py-2">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <a th:href="@{/(targetDate=${prevCycleDate})}" class="btn btn-outline-secondary">&lt; 이전 주기</a>
+        <h3 class="m-0 fw-bold text-center">
+            <span th:text="${planner.cycleStartDate}">2026-03-10</span>
+            ~
+            <span th:text="${planner.cycleEndDate}">2026-04-09</span>
+        </h3>
+        <a th:href="@{/(targetDate=${nextCycleDate})}" class="btn btn-outline-secondary">다음 주기 &gt;</a>
+    </div>
+
+    <div class="row mb-4 g-3">
+        <div class="col-md-3">
+            <div class="card summary-card h-100 border-start border-4 border-success">
+                <div class="card-body">
+                    <div class="summary-title">예상 총 수입</div>
+                    <div class="summary-amount text-success" th:text="${#numbers.formatInteger(planner.totalExpectedIncome, 0, 'COMMA')} + '원'">0원</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card summary-card h-100 border-start border-4 border-primary">
+                <div class="card-body">
+                    <div class="summary-title">현재 실제 수입</div>
+                    <div class="summary-amount text-primary" th:text="${#numbers.formatInteger(planner.totalActualIncome, 0, 'COMMA')} + '원'">0원</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card summary-card h-100 border-start border-4 border-warning">
+                <div class="card-body">
+                    <div class="summary-title">예상 총 지출</div>
+                    <div class="summary-amount text-warning" th:text="${#numbers.formatInteger(planner.totalExpectedExpense, 0, 'COMMA')} + '원'">0원</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card summary-card h-100 border-start border-4 border-danger">
+                <div class="card-body">
+                    <div class="summary-title">현재 실제 지출</div>
+                    <div class="summary-amount text-danger" th:text="${#numbers.formatInteger(planner.totalActualExpense, 0, 'COMMA')} + '원'">0원</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-5">
+        <div class="card-body p-0">
+            <div class="calendar-grid">
+                <div class="calendar-header text-danger">일</div>
+                <div class="calendar-header">월</div>
+                <div class="calendar-header">화</div>
+                <div class="calendar-header">수</div>
+                <div class="calendar-header">목</div>
+                <div class="calendar-header">금</div>
+                <div class="calendar-header text-primary">토</div>
+
+                <div th:if="${emptyCells > 0}" th:each="i : ${#numbers.sequence(1, emptyCells)}" class="calendar-cell empty"></div>
+
+                <div th:each="day : ${planner.calendarDays}"
+                     th:classappend="${day.isToday} ? 'today' : ''"
+                     class="calendar-cell">
+
+                    <div class="date-number" th:text="${day.date.dayOfMonth}">1</div>
+
+                    <div th:each="expItem : ${day.expectedItems}"
+                         class="item-label item-expected"
+                         th:classappend="${expItem.isCompleted} ? 'item-completed' : ''"
+                         th:title="${expItem.isCompleted ? '이미 처리된 내역입니다' : '예상 내역'}">
+                        <span class="text-truncate" style="max-width: 60%;" th:text="${expItem.title}">월세</span>
+                        <span th:text="${expItem.transactionType.name() == 'EXPENSE' ? '-' : '+'} + ${#numbers.formatInteger(expItem.amount, 0, 'COMMA')}"></span>
+                    </div>
+
+                    <div th:each="actItem : ${day.actualItems}"
+                         class="item-label"
+                         th:classappend="${actItem.transactionType.name() == 'EXPENSE'} ? 'item-actual-expense' : 'item-actual-income'">
+                        <span class="text-truncate fw-bold" style="max-width: 60%;" th:text="${actItem.title}">스타벅스</span>
+                        <span class="fw-bold" th:text="${actItem.transactionType.name() == 'EXPENSE' ? '-' : '+'} + ${#numbers.formatInteger(actItem.amount, 0, 'COMMA')}"></span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
