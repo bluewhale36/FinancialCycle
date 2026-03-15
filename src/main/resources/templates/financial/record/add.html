@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>예산/지출 등록 - Financial Cycle</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+
+        .form-container {
+            max-width: 700px;
+            margin: 40px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .pattern-detail-section {
+            display: none;
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border: 1px solid #dee2e6;
+        }
+
+        .active-pattern {
+            display: block;
+        }
+
+        .day-checkbox {
+            width: 45px;
+            height: 45px;
+        }
+
+        /* 요일/날짜 선택 버튼 크기 키우기 */
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="/">Financial Cycle</a>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="form-container">
+        <h3 class="mb-4 text-center fw-bold">내역 등록</h3>
+
+        <ul class="nav nav-pills nav-fill mb-4" id="recordTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="actual-tab" data-bs-toggle="tab" data-bs-target="#actual"
+                        type="button" role="tab">💰 실제 발생 내역
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="expected-tab" data-bs-toggle="tab" data-bs-target="#expected" type="button"
+                        role="tab">📅 예상 패턴 (정기)
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="recordTabsContent">
+
+            <div class="tab-pane fade show active" id="actual" role="tabpanel">
+                <form action="/record/actual" method="post">
+                    <div class="mb-3 d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="transactionType" id="actExpense"
+                                   value="EXPENSE" checked>
+                            <label class="form-check-label text-danger fw-bold" for="actExpense">지출</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="transactionType" id="actIncome"
+                                   value="INCOME">
+                            <label class="form-check-label text-success fw-bold" for="actIncome">수입</label>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">날짜</label>
+                            <input type="date" name="transactionDate" class="form-control" th:value="${selectedDate}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">카테고리</label>
+                            <select name="categoryId" class="form-select" required>
+                                <option value="">선택하세요</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}">식비
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">내역명</label>
+                        <input type="text" name="title" class="form-control" placeholder="예: 스타벅스 아메리카노" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">금액 (원)</label>
+                        <input type="number" name="amount" class="form-control" placeholder="0" required>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">메모 (선택)</label>
+                        <textarea name="memo" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">실제 내역 등록</button>
+                </form>
+            </div>
+
+            <div class="tab-pane fade" id="expected" role="tabpanel">
+                <form action="/record/expected" method="post">
+                    <div class="mb-3 d-flex gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="transactionType" id="expExpense"
+                                   value="EXPENSE" checked>
+                            <label class="form-check-label text-danger fw-bold" for="expExpense">지출</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="transactionType" id="expIncome"
+                                   value="INCOME">
+                            <label class="form-check-label text-success fw-bold" for="expIncome">수입</label>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">시작일</label>
+                            <input type="date" name="startDate" class="form-control" th:value="${selectedDate}" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label d-flex justify-content-between">
+                                종료일
+                                <div class="form-check form-check-inline m-0">
+                                    <input class="form-check-input" type="checkbox" id="noEndDate" checked>
+                                    <label class="form-check-label" style="font-size: 0.8rem;">종료일 없음</label>
+                                </div>
+                            </label>
+                            <input type="date" name="endDate" id="endDateInput" class="form-control" disabled>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">카테고리</label>
+                            <select name="categoryId" class="form-select" required>
+                                <option value="">선택하세요</option>
+                                <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}">통신비
+                                </option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">금액 (원)</label>
+                            <input type="number" name="amount" class="form-control" placeholder="0" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">내역명</label>
+                        <input type="text" name="title" class="form-control" placeholder="예: 넷플릭스 정기결제" required>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">반복 주기 (Pattern Type)</label>
+                        <select name="patternType" id="patternTypeSelect" class="form-select border-primary" required>
+                            <option value="EVERY_DAY">매일 (Every Day)</option>
+                            <option value="INTERVAL">특정 간격으로 (Interval)</option>
+                            <option value="SPECIFIC_DAYS">특정 요일에 (Specific Days)</option>
+                            <option value="SPECIFIC_DATES">특정 날짜에 (Specific Dates)</option>
+                            <option value="CYCLICAL">주기적으로 (Cyclical)</option>
+                        </select>
+                    </div>
+
+                    <div id="patternDetailsContainer">
+
+                        <div id="detail-INTERVAL" class="pattern-detail-section">
+                            <label class="form-label">며칠 간격으로 발생하나요?</label>
+                            <div class="input-group">
+                                <input type="number" name="intervalDays" class="form-control" min="1"
+                                       placeholder="예: 3">
+                                <span class="input-group-text">일 마다</span>
+                            </div>
+                        </div>
+
+                        <div id="detail-SPECIFIC_DAYS" class="pattern-detail-section">
+                            <label class="form-label mb-2">무슨 요일에 발생하나요? (중복 선택 가능)</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                <th:block
+                                        th:each="day, iterStat : ${T(com.bluewhale.financialcycle.financial.expected.model.pattern.Days).values()}">
+                                    <input type="checkbox" class="btn-check" th:name="'specificDays'"
+                                           th:id="'day_'+${iterStat.index}" th:value="${day.name()}">
+                                    <label class="btn btn-outline-primary" th:for="'day_'+${iterStat.index}"
+                                           th:text="${#strings.substring(day.title, 0, 1)}">월</label>
+                                </th:block>
+                            </div>
+                        </div>
+
+                        <div id="detail-SPECIFIC_DATES" class="pattern-detail-section">
+                            <label class="form-label mb-2">매월 며칠에 발생하나요? (중복 선택 가능)</label>
+                            <div class="d-flex flex-wrap gap-1">
+                                <th:block th:each="i : ${#numbers.sequence(1, 31)}">
+                                    <input type="checkbox" class="btn-check" th:name="'specificDates'"
+                                           th:id="'date_'+${i}" th:value="${i}">
+                                    <label class="btn btn-outline-secondary p-1"
+                                           style="width: 35px; text-align: center;" th:for="'date_'+${i}"
+                                           th:text="${i}"></label>
+                                </th:block>
+                            </div>
+                        </div>
+
+                        <div id="detail-CYCLICAL" class="pattern-detail-section">
+                            <label class="form-label">유지 기간 및 휴식 기간</label>
+                            <div class="row g-2">
+                                <div class="col-md-4">
+                                    <select name="cycleUnit" class="form-select">
+                                        <option value="DAY">일 (Day)</option>
+                                        <option value="WEEK">주 (Week)</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <span class="input-group-text">진행</span>
+                                        <input type="number" name="onDuration" class="form-control" min="1"
+                                               placeholder="ON">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <span class="input-group-text">휴식</span>
+                                        <input type="number" name="offDuration" class="form-control" min="1"
+                                               placeholder="OFF">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-4">예상 패턴 등록</button>
+                </form>
+            </div>
+        </div>
+        <div class="text-center mt-3">
+            <a href="/" class="btn btn-link text-decoration-none text-muted">취소하고 대시보드로 돌아가기</a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // 1. 종료일 없음 체크박스 로직
+    const noEndDateCheckbox = document.getElementById('noEndDate');
+    const endDateInput = document.getElementById('endDateInput');
+
+    noEndDateCheckbox.addEventListener('change', function () {
+        endDateInput.disabled = this.checked;
+        if (this.checked) endDateInput.value = '';
+    });
+
+    // 2. 패턴 타입 변경에 따른 하단 UI 동적 토글 로직
+    const patternSelect = document.getElementById('patternTypeSelect');
+    const detailSections = document.querySelectorAll('.pattern-detail-section');
+
+    patternSelect.addEventListener('change', function () {
+        // 모든 디테일 섹션 숨기기
+        detailSections.forEach(section => section.classList.remove('active-pattern'));
+
+        // 선택된 패턴에 해당하는 섹션만 보이기 (매일(EVERY_DAY)은 해당되는 id가 없으므로 아무것도 안 보임)
+        const selectedValue = this.value;
+        const targetSection = document.getElementById('detail-' + selectedValue);
+
+        if (targetSection) {
+            targetSection.classList.add('active-pattern');
+        }
+    });
+</script>
+</body>
+</html>

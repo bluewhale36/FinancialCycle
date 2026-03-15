@@ -1,6 +1,4 @@
-package com.bluewhale.financialcycle.main.dto;
-
-import com.bluewhale.financialcycle.financial.common.dto.BudgetPlannerDTO;
+package com.bluewhale.financialcycle.financial.common.dto;
 
 import java.time.LocalDate;
 

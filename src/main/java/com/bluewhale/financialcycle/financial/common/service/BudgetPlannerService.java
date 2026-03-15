@@ -1,8 +1,8 @@
-package com.bluewhale.financialcycle.main.service;
+package com.bluewhale.financialcycle.financial.common.service;
 
 import com.bluewhale.financialcycle.financial.common.dto.BudgetPlannerDTO;
 import com.bluewhale.financialcycle.financial.common.model.manager.BudgetPlannerManager;
-import com.bluewhale.financialcycle.main.dto.DashboardDTO;
+import com.bluewhale.financialcycle.financial.common.dto.DashboardDTO;
 import com.bluewhale.financialcycle.member.domain.entity.Member;
 import com.bluewhale.financialcycle.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,10 +25,7 @@ public class BudgetPlannerService {
     public DashboardDTO getDashboardInfo(String loginId, LocalDate targetDate) {
 
         // 1. 회원 정보 조회 (Repository 접근은 Service 에서 담당)
-        Member member = memberRepository.findByLoginId(loginId);
-        if (member == null) {
-            throw new IllegalArgumentException("존재하지 않는 사용자입니다.");
-        }
+        Member member = memberRepository.findByLoginId(loginId).orElseThrow(() -> new IllegalArgumentException("존재하지 않는 사용자입니다."));
 
         // 2. 타겟 날짜 설정 (파라미터가 null 이면 오늘 날짜)
         LocalDate dateToCalculate = (targetDate != null) ? targetDate : LocalDate.now();

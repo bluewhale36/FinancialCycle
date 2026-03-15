@@ -1,6 +1,7 @@
 package com.bluewhale.financialcycle.member.service;
 
 import com.bluewhale.financialcycle.member.domain.entity.Member;
+import com.bluewhale.financialcycle.member.dto.MemberDTO;
 import com.bluewhale.financialcycle.member.dto.MemberRegisterRequestDTO;
 import com.bluewhale.financialcycle.member.dto.MemberUpdateRequestDTO;
 import com.bluewhale.financialcycle.member.repository.MemberRepository;
@@ -22,17 +23,21 @@ public class MemberService {
         memberRepository.save(Member.create(registerRequest, passwordEncoder));
     }
 
+    public Member getMemberByLoginId(String loginId) {
+        return memberRepository.findByLoginId(loginId).orElseThrow(() -> new IllegalArgumentException("존재하지 않는 회원입니다."));
+    }
+
+    public MemberDTO getMemberDTOByLoginId(String loginId) {
+        return MemberDTO.fromEntity(getMemberByLoginId(loginId));
+    }
+
     public MemberUpdateRequestDTO getMemberUpdateRequestByLoginId(String loginId) {
-        return MemberUpdateRequestDTO.fromEntity(memberRepository.findByLoginId(loginId));
+        return MemberUpdateRequestDTO.fromEntity(getMemberByLoginId(loginId));
     }
 
     @Transactional
     public void updateMember(String loginId, MemberUpdateRequestDTO updateRequest) {
-        Member expectedMember = memberRepository.findByLoginId(loginId);
-
-        if (expectedMember == null) {
-            throw new IllegalArgumentException("존재하지 않는 회원입니다.");
-        }
+        Member expectedMember = getMemberByLoginId(loginId);
 
         expectedMember.update(updateRequest, passwordEncoder);
         memberRepository.save(expectedMember);

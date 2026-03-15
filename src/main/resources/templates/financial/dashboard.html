@@ -27,6 +27,7 @@
             min-height: 140px;
             padding: 8px;
             transition: background-color 0.2s;
+            position: relative;
         }
         .calendar-cell:hover { background-color: #f1f3f5; }
         .calendar-cell.today { background-color: #fff3cd; } /* 오늘 날짜 하이라이트 */
@@ -40,13 +41,31 @@
         .item-actual-expense { background-color: #ffe6e6; color: #dc3545; border: 1px solid #ffcccc; }
         .item-actual-income { background-color: #e6f9ec; color: #198754; border: 1px solid #ccf2d9; }
         .item-completed { text-decoration: line-through; opacity: 0.5; } /* 확정된 예상 내역 */
+
+        /* 추가할 + 버튼 스타일 (평소엔 숨기고 마우스를 올리면 표시) */
+        .add-record-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            color: #adb5bd;
+            font-size: 1.2rem;
+            display: none;
+            text-decoration: none;
+            line-height: 1;
+        }
+        .calendar-cell:hover .add-record-btn {
+            display: block; /* 마우스를 올렸을 때만 표시 */
+        }
+        .add-record-btn:hover {
+            color: #0d6efd; /* 마우스 호버 시 파란색으로 강조 */
+        }
     </style>
 </head>
 <body>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container">
-        <a class="navbar-brand" href="/">Financial Cycle</a>
+        <a class="navbar-brand" href="/static">Financial Cycle</a>
         <div class="d-flex align-items-center">
             <span class="text-light me-3" th:text="${memberName} + '님 환영합니다'">사용자님</span>
             <a href="/member/settings" class="btn btn-sm btn-outline-light me-2"><i class="bi bi-gear"></i> 설정</a>
@@ -121,6 +140,10 @@
                      class="calendar-cell">
 
                     <div class="date-number" th:text="${day.date.dayOfMonth}">1</div>
+
+                    <a th:href="@{/record/new(date=${day.date})}" class="add-record-btn" title="내역 추가">
+                        <i class="bi bi-plus-square"></i>
+                    </a>
 
                     <div th:each="expItem : ${day.expectedItems}"
                          class="item-label item-expected"
